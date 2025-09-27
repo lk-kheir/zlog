@@ -3,21 +3,34 @@ import sys
 import typing
 from pathlib import Path
 import ast
+import string
+import random
 
 class LogStmt:
-    def __init__(self, file_path: str, line_number: int, is_static:bool, is_multiline: bool):
-        self.file_path = file_path
+    def __init__(self, content: str, line_number: int, is_static:bool, is_multiline: bool):
+        self.content = content
         self.line_number = line_number
         self.is_static = is_static
         self.is_multiline = is_multiline
+        self.map_key = ''
+    
+    def calc_hash(self):
+        # generata a random hash key let\s say always 6 chars and save it into a file.
+        length = 6
+        random_string = ''.join(random.choices(string.ascii_letters + string.digits, k=length))
+        self.map_key  = random_string
+        return random_string
+    
+    def save_key(self):
+        self.calc_hash()
+        with open('key-value.txt', 'a') as f:
+            f.write(f'{self.map_key} {self.content}\n')
 
     def __str__(self):
-            return f"""
-        file path {self.file_path}
-        line number {self.line_number}
-        is static {self.is_static}
-        is multiline {self.is_multiline}
-    """
+        return (f"LogStmt(content='{self.content}', "
+                    f"line={self.line_number}, "
+                    f"static={self.is_static}, "
+                    f"multiline={self.is_multiline})")
 
 class ZFile:
     def __init__(self, zfile_path: str):
@@ -31,17 +44,22 @@ class ZFile:
             file_code = f.read()
 
         tree = ast.parse(file_code)
-        print(ast.dump(tree, indent=2))
+        # print(ast.dump(tree, indent=2))
 
         node_calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
         
         for node in node_calls:
             if hasattr(node, 'func') and hasattr(node, 'args'):
-                if hasattr(node.func, 'id') and node.func.id == 'print':
+                # to get the staic logs I should check that length node.args of 1 and has only ast.Constant
+                if hasattr(node.func, 'id') and node.func.id == 'print' and len(node.args) == 1:
                     for arg in node.args:
                         if isinstance(arg, ast.Constant):
-                            print(f'ast.Constant ==> {arg.value}')
-                            self.log_stmts.append(LogStmt(arg.value, arg.lineno, True, '\n' in arg.value))
+                            # print(f'ast.Constant ==> {arg.value}')
+                            if '\n' in str(arg.value) or len(str(arg.value)) == 0:
+                                pass
+                                # self.log_stmts.append(LogStmt(arg.value, arg.lineno, True, True))
+                            else:
+                                self.log_stmts.append(LogStmt(arg.value, arg.lineno, True, False))
                         # if isinstance(arg, ast.JoinedStr):
                         #     for i, value in enumerate(arg.values):
                         #         if isinstance(value, ast.Constant):
@@ -49,12 +67,21 @@ class ZFile:
                         #         if isinstance(value, ast.FormattedValue):
                         #             print(f'fomatte value: {value.value.value}')
 
+        # order the logs based on the line number
+
+        self.log_stmts = sorted(self.log_stmts, key=lambda x: x.line_number)
         
     def __str__(self):
-        return f"""
-        file path {self.zfile_path}
-        {'\n\t'.join(str(x) for x in self.log_stmts)}
-    """
+        if not self.log_stmts:
+            return f"ZFile('{self.zfile_path}') - No log statements found"
+        
+        result = f"ZFile: {self.zfile_path}\n"
+        result += f"  Found {len(self.log_stmts)} log statement(s):\n"
+
+        for i, stmt in enumerate(self.log_stmts, 1):
+            result += f"    {i}. {stmt}\n"
+        
+        return result
 
 
 
@@ -78,19 +105,37 @@ class Parser:
             sys.exit(1)
 
     def run(self):
+        # get all files in the code base path
         self.get_cb_files()
+
+        # iterate through each file and get the log statements
         for zfile in self.z_files:
             zfile.get_log_stmt()
 
+        for zfile in self.z_files:
+            for log in zfile.log_stmts:
+                log.save_key()
+
     def __str__(self):
-        return f"""
-
-    code base path {self.code_base_path}
-    extention type {self.extention_type}
-    {'\n\t'.join(x.zfile_path for x in self.z_files)}
-    {'\n\t'.join(str(x) for x in self.z_files)}
-
-"""
+        total_logs = sum(len(zfile.log_stmts) for zfile in self.z_files)
+        
+        result = f"\n{'='*60}\n"
+        result += f"ZLOG PARSER RESULTS\n"
+        result += f"{'='*60}\n"
+        result += f"Code base path: {self.code_base_path}\n"
+        result += f"Extension type: {self.extention_type}\n"
+        result += f"Files processed: {len(self.z_files)}\n"
+        result += f"Total log statements: {total_logs}\n"
+        result += f"{'='*60}\n\n"
+        
+        if self.z_files:
+            for zfile in self.z_files:
+                if zfile.log_stmts:  # Only show files with log statements
+                    result += str(zfile) + "\n"
+        else:
+            result += "No files found.\n"
+            
+        return result
 
 if __name__ == '__main__':
 
