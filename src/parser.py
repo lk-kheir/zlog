@@ -1,3 +1,10 @@
+"""
+zlog - A static log analyzer for Python codebases.
+
+This module provides tools to scan Python files, extract static print statements,
+and generate unique identifiers for each log message.
+"""
+
 import os
 import sys
 import typing
@@ -7,6 +14,16 @@ import string
 import random
 
 class LogStmt:
+    """
+    Represents a single log statement found in the code.
+    
+    Attributes:
+        content (str): The actual log message text
+        line_number (int): Line number where the log statement appears
+        is_static (bool): Whether the log uses a static string (True) or dynamic formatting (False)
+        is_multiline (bool): Whether the log message spans multiple lines
+        map_key (str): Unique 6-character hash identifier for this log statement
+    """
     def __init__(self, content: str, line_number: int, is_static:bool, is_multiline: bool):
         self.content = content
         self.line_number = line_number
@@ -15,6 +32,12 @@ class LogStmt:
         self.map_key = ''
     
     def calc_hash(self):
+        """
+        Generate a random 6-character alphanumeric hash key for this log statement.
+        
+        Returns:
+            str: A random 6-character string using letters and digits
+        """
         # generata a random hash key let\s say always 6 chars and save it into a file.
         length = 6
         random_string = ''.join(random.choices(string.ascii_letters + string.digits, k=length))
@@ -22,6 +45,11 @@ class LogStmt:
         return random_string
     
     def save_key(self):
+        """
+        Save the hash key and log content to the key-value.txt file.
+        Generates a hash if one doesn't exist yet.
+        Format: '<hash> <content>'
+        """
         self.calc_hash()
         with open('key-value.txt', 'a') as f:
             f.write(f'{self.map_key} {self.content}\n')
@@ -33,12 +61,26 @@ class LogStmt:
                     f"multiline={self.is_multiline})")
 
 class ZFile:
+    """
+    Represents a Python source file being analyzed.
+    
+    Attributes:
+        zfile_path (str): Absolute path to the Python file
+        log_stmts (list[LogStmt]): List of log statements found in this file
+    """
     def __init__(self, zfile_path: str):
         self.zfile_path = zfile_path
         self.log_stmts:list[LogStmt] = []
 
 
     def get_log_stmt(self):
+        """
+        Parse the Python file using AST to extract static print statements.
+        
+        Identifies print() calls with constant string arguments and creates
+        LogStmt objects for each one. Skips multiline strings and empty strings.
+        Results are sorted by line number.
+        """
         file_code = ''
         with open(self.zfile_path, 'r') as f:
             file_code = f.read()
@@ -86,6 +128,14 @@ class ZFile:
 
 
 class Parser:
+    """
+    Main parser class that scans a codebase for static log statements.
+    
+    Attributes:
+        code_base_path (str): Root directory path to scan
+        extention_type (str): File extension to look for (default: '.py')
+        z_files (list[ZFile]): List of all Python files found and processed
+    """
     def __init__(self, codebae_path, extention_type: str='.py'):
         self.code_base_path = codebae_path
         self.extention_type = extention_type
@@ -93,7 +143,10 @@ class Parser:
 
     def get_cb_files(self):
         """
-        Itereate through the code bease an return all files
+        Recursively scan the codebase directory for files with the specified extension.
+        
+        Creates a ZFile object for each file found.
+        Exits with error code 1 if the path is invalid.
         """
         try:
             p = Path(self.code_base_path)
@@ -105,6 +158,14 @@ class Parser:
             sys.exit(1)
 
     def run(self):
+        """
+        Execute the full parsing workflow.
+        
+        Steps:
+        1. Scan for all files in the codebase
+        2. Extract log statements from each file
+        3. Generate unique hash keys and save to key-value.txt
+        """
         # get all files in the code base path
         self.get_cb_files()
 
