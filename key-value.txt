@@ -1,4 +1,0 @@
-cBhHY8 Application starting...
-iMs3Hj Database connection established
-ykXqkw Value is greater than 3
-O8kaM2 Value is not greater than 3
