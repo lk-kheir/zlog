@@ -1,17 +1,12 @@
-OxnU0K Application starting...
-ayFanh Database connection established
-UQRkvF Loading configuration files
-mdyxnE Server initialized successfully
-h4nivr Random condition was true
-lCf68v Random condition was false
-JpIzoR Item processed successfully
-QP26Vt Starting data processing
-MaNLuI Data validation complete
-aC4tZu Processing finished
-QshIOG Division by zero error occurred
-YNK3H4 Error handled gracefully
-dp4BdM Simple message
-WcosIq Message with 'single quotes'
-CVdWrP Message with "double quotes"
-0tfFik Message with both 'single' and "double" quotes
-4w1GUL zineddine is going crazy
+5HgAeK check code base path provided
+oORokG Provide the path to your source code
+5KSPDV python parser.py /home/your_code_base<your_extension>
+ClCj8A --------------------------
+917yPE check code base path provided
+QZh75a Provide the path to your source code
+trwLQ2 python parser.py /home/your_code_base<your_extension>
+rlBAqo --------------------------
+gvRg5W check code base path provided
+eKi6q1 Provide the path to your source code
+wCvRcs python parser.py /home/your_code_base<your_extension>
+lmUpn2 --------------------------

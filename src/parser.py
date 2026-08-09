@@ -6,83 +6,8 @@ import ast
 import string
 import random
 
-class LogStmt:
-    def __init__(self, content: str, line_number: int, is_static:bool, is_multiline: bool):
-        self.content = content
-        self.line_number = line_number
-        self.is_static = is_static
-        self.is_multiline = is_multiline
-        self.map_key = ''
-    
-    def calc_hash(self):
-        # generata a random hash key let\s say always 6 chars and save it into a file.
-        length = 6
-        random_string = ''.join(random.choices(string.ascii_letters + string.digits, k=length))
-        self.map_key  = random_string
-        return random_string
-    
-    def save_key(self):
-        self.calc_hash()
-        with open('key-value.txt', 'a') as f:
-            f.write(f'{self.map_key} {self.content}\n')
-
-    def __str__(self):
-        return (f"LogStmt(content='{self.content}', "
-                    f"line={self.line_number}, "
-                    f"static={self.is_static}, "
-                    f"multiline={self.is_multiline})")
-
-class ZFile:
-    def __init__(self, zfile_path: str):
-        self.zfile_path = zfile_path
-        self.log_stmts:list[LogStmt] = []
-
-
-    def get_log_stmt(self):
-        file_code = ''
-        with open(self.zfile_path, 'r') as f:
-            file_code = f.read()
-
-        tree = ast.parse(file_code)
-        # print(ast.dump(tree, indent=2))
-
-        node_calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
-        
-        for node in node_calls:
-            if hasattr(node, 'func') and hasattr(node, 'args'):
-                # to get the staic logs I should check that length node.args of 1 and has only ast.Constant
-                if hasattr(node.func, 'id') and node.func.id == 'print' and len(node.args) == 1:
-                    for arg in node.args:
-                        if isinstance(arg, ast.Constant):
-                            # print(f'ast.Constant ==> {arg.value}')
-                            if '\n' in str(arg.value) or len(str(arg.value)) == 0:
-                                pass
-                                # self.log_stmts.append(LogStmt(arg.value, arg.lineno, True, True))
-                            else:
-                                self.log_stmts.append(LogStmt(arg.value, arg.lineno, True, False))
-                        # if isinstance(arg, ast.JoinedStr):
-                        #     for i, value in enumerate(arg.values):
-                        #         if isinstance(value, ast.Constant):
-                        #             print(f'constant N: {i} with value : {value.value}')
-                        #         if isinstance(value, ast.FormattedValue):
-                        #             print(f'fomatte value: {value.value.value}')
-
-        # order the logs based on the line number
-
-        self.log_stmts = sorted(self.log_stmts, key=lambda x: x.line_number)
-        
-    def __str__(self):
-        if not self.log_stmts:
-            return f"ZFile('{self.zfile_path}') - No log statements found"
-        
-        result = f"ZFile: {self.zfile_path}\n"
-        result += f"  Found {len(self.log_stmts)} log statement(s):\n"
-
-        for i, stmt in enumerate(self.log_stmts, 1):
-            result += f"    {i}. {stmt}\n"
-        
-        return result
-
+from zfile import ZFile
+from log_stmt import LogStmt
 
 
 class Parser:
